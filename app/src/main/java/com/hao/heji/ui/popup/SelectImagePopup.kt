@@ -9,8 +9,8 @@ import com.blankj.utilcode.util.ToastUtils
 import com.chad.library.adapter.base.BaseQuickAdapter
 import com.chad.library.adapter.base.listener.OnItemChildClickListener
 import com.lxj.xpopup.core.BottomPopupView
-import com.hao.heji.BuildConfig
 import com.hao.heji.R
+import com.hao.heji.config.Config
 import com.hao.heji.data.db.Image
 import com.hao.heji.ui.create.adapter.BillPhotoAdapter
 
@@ -118,7 +118,7 @@ class SelectImagePopup(context: Context) :
         val imagePaths = images.map { image: Image ->
             val onlinePath = image.onlinePath
             if (onlinePath != null && !image.onlinePath!!.contains("http")) { //在线Image路径
-                val path = BuildConfig.HTTP_URL + "/image/" + image.onlinePath
+                val path = Config.serverUrl + "/image/" + image.onlinePath
                 image.onlinePath = path
             }
             image

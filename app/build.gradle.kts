@@ -24,10 +24,6 @@ fun requireLocalProperty(name: String): String =
     localProperties.getProperty(name)
         ?: error("Missing $name in local.properties")
 
-fun requireGradleProperty(name: String): String =
-    providers.gradleProperty(name).orNull
-        ?: error("Missing $name in gradle.properties")
-
 android {
     namespace = "com.hao.heji"
     compileSdk = 36
@@ -71,7 +67,6 @@ android {
                 "proguard-rules.pro"
             )
             resValue("string", "app_name", "合記开发版")
-            buildConfigField("String", "HTTP_URL", requireGradleProperty("LOCALHOST"))
         }
         release {
             signingConfig = signingConfigs.getByName("single")
@@ -82,7 +77,6 @@ android {
                 "proguard-rules.pro"
             )
             resValue("string", "app_name", "合記")
-            buildConfigField("String", "HTTP_URL", requireGradleProperty("HJSERVER"))
         }
     }
 

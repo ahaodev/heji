@@ -42,7 +42,7 @@ object Config {
     }
 
     fun setServerUrl(url: String) {
-        DataStoreManager.saveServerUrl(url)
+        DataStoreManager.saveServerUrl(url.trim().trimEnd('/'))
     }
 
     fun enableOfflineMode(enable: Boolean) {

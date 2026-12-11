@@ -40,9 +40,6 @@ jobs:
         run: chmod +x gradlew
 
       - name: Prepare local config
-        env:
-          LOCALHOST: ${{ vars.LOCALHOST }}
-          HJSERVER: ${{ vars.HJSERVER }}
         run: |
           keytool -genkeypair -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
             -storepass android -keypass android -keystore debug.keystore \
@@ -53,10 +50,6 @@ jobs:
             echo "KEY_ALIAS=androiddebugkey"
             echo "KEY_PASSWORD=android"
           } > local.properties
-          {
-            echo "LOCALHOST=${LOCALHOST:-http://127.0.0.1}"
-            echo "HJSERVER=${HJSERVER:-https://example.invalid}"
-          } >> gradle.properties
 
       - name: Lint
         run: ./gradlew lintDebug --no-daemon
@@ -88,23 +81,54 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          LOCALHOST: ${{ vars.LOCALHOST }}
-          HJSERVER: ${{ vars.HJSERVER }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > release.keystore
+          set -euo pipefail
+
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then
+            echo "::error::Secret KEYSTORE_BASE64 is not set"
+            exit 1
+          fi
+          if [ -z "${KEYSTORE_PASSWORD:-}" ]; then
+            echo "::error::Secret KEYSTORE_PASSWORD is not set"
+            exit 1
+          fi
+
+          # 允许 base64 带换行/空格，解码后必须是合法 keystore
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '\n\r\t ' | base64 --decode > release.keystore
+          if [ ! -s release.keystore ]; then
+            echo "::error::Decoded release.keystore is empty, check KEYSTORE_BASE64"
+            exit 1
+          fi
+
+          # KEY_ALIAS / KEY_PASSWORD 为可选项：未提供时从 keystore 自动推导
+          # （PKCS12 keystore 的 key password 与 store password 相同）
+          if [ -z "${KEY_ALIAS:-}" ]; then
+            KEY_ALIAS=$(keytool -list -keystore release.keystore -storepass "$KEYSTORE_PASSWORD" 2>/dev/null \
+              | awk -F',' '/PrivateKeyEntry/ {gsub(/^[ \t]+/, "", $1); print $1; exit}')
+          fi
+          if [ -z "${KEY_ALIAS:-}" ]; then
+            echo "::error::Cannot find a PrivateKeyEntry in release.keystore (wrong KEYSTORE_PASSWORD?)"
+            exit 1
+          fi
+          KEY_PASSWORD=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}
+          echo "Using key alias: $KEY_ALIAS"
+
           {
             echo "KEYSTORE_PATH=release.keystore"
             echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
             echo "KEY_ALIAS=$KEY_ALIAS"
             echo "KEY_PASSWORD=$KEY_PASSWORD"
           } > local.properties
-          {
-            echo "LOCALHOST=${LOCALHOST:-http://127.0.0.1}"
-            echo "HJSERVER=${HJSERVER:-https://example.invalid}"
-          } >> gradle.properties
 
       - name: Build Release APK
         run: ./gradlew assembleRelease --no-daemon
+
+      - name: Verify APK signature
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          echo "Checking $APK"
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$BUILD_TOOLS/apksigner" verify --print-certs "$APK"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -125,3 +149,7 @@ jobs:
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Clean up signing material
+        if: always()
+        run: rm -f release.keystore local.properties

@@ -1,6 +1,5 @@
 package com.hao.heji.config.store
 
-import com.hao.heji.BuildConfig
 import com.hao.heji.data.db.Book
 import com.hao.heji.json
 import com.tencent.mmkv.MMKV
@@ -26,8 +25,11 @@ internal object DataStoreManager {
         mmkv.encode(KEY_SERVER_URL, url)
     }
 
+    /**
+     * 服务地址完全由用户在登录页设置，未设置时返回空字符串。
+     */
     fun getServerUrl(): String {
-        return mmkv.decodeString(KEY_SERVER_URL, BuildConfig.HTTP_URL) ?: BuildConfig.HTTP_URL
+        return mmkv.decodeString(KEY_SERVER_URL, "") ?: ""
     }
 
     fun saveUseMode(enableOffline: Boolean) {

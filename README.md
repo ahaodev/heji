@@ -72,7 +72,7 @@
 
 ### 必要配置
 
-项目在 Gradle 配置阶段会读取本地签名和服务端地址配置，因此在本地运行前需要补齐以下属性。即使是本地 Debug 构建，也需要提供签名字段，因为当前构建脚本对 Debug / Release 使用了统一签名配置。
+项目在 Gradle 配置阶段会读取本地签名配置，因此在本地运行前需要补齐以下属性。即使是本地 Debug 构建，也需要提供签名字段，因为当前构建脚本对 Debug / Release 使用了统一签名配置。
 
 `local.properties`：
 
@@ -83,18 +83,13 @@ KEY_ALIAS=...
 KEY_PASSWORD=...
 ```
 
-`gradle.properties`：
-
-```properties
-LOCALHOST=http://...
-HJSERVER=https://...
-```
+服务端地址**不再通过构建参数注入**（Debug / Release 行为一致），而是在 App 登录页点击「设置服务地址」填写，保存在本地 MMKV 中；未设置地址时登录、注册会被阻止，可改用「仅离线使用」。
 
 ### 快速开始
 
 1. 克隆仓库并使用 Android Studio 打开项目根目录。
-2. 按上面的示例补齐 `local.properties` 与 `gradle.properties`。
-3. 如果你需要验证同步流程，请将 `LOCALHOST` 指向可用的服务端地址，并准备兼容的 MQTT 环境。
+2. 按上面的示例补齐 `local.properties`。
+3. 启动后进入登录页，点击「设置服务地址」填写 `http://host:port`（支持省略 `http://`，会自动补全并校验）。
 4. 如果你暂时没有服务端环境，仍然可以完成项目构建、阅读客户端实现，并调试不依赖远端同步的本地界面与数据流。
 5. 使用 Android Studio 直接运行，或执行下面的 Gradle 命令构建 Debug APK。
 

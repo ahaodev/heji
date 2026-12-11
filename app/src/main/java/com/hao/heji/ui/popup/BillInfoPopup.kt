@@ -10,7 +10,6 @@ import com.bumptech.glide.Glide
 import com.chad.library.adapter.base.BaseQuickAdapter
 import com.chad.library.adapter.base.viewholder.BaseViewHolder
 import com.hao.heji.App
-import com.hao.heji.BuildConfig
 import com.hao.heji.R
 import com.hao.heji.config.Config
 import com.hao.heji.data.db.Bill
@@ -136,7 +135,7 @@ class PopupBillInfo(
         val imagePaths = data.map { image: Image ->
             val onlinePath = image.onlinePath
             if (onlinePath != null && !image.onlinePath!!.contains("http")) { //在线Image路径
-                val path = BuildConfig.HTTP_URL + "/image/" + image.onlinePath
+                val path = Config.serverUrl + "/image/" + image.onlinePath
                 image.onlinePath = path
             }
             image
